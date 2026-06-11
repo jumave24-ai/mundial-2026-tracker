@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#07111f"/>
+  <circle cx="256" cy="238" r="148" fill="#14b8a6"/>
+  <path d="M256 92l41 82 91 13-66 64 16 90-82-43-82 43 16-90-66-64 91-13z" fill="#f8fafc"/>
+  <text x="256" y="430" font-family="Arial, sans-serif" font-size="58" text-anchor="middle" font-weight="800" fill="#f8fafc">2026</text>
+</svg>

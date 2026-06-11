@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mundial 2026" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Mundial 2026 - Fixture y Resultados</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0d1b2f;
+      --panel2: #122642;
+      --card: #10233d;
+      --card2: #162b48;
+      --text: #eef6ff;
+      --muted: #a8bad0;
+      --line: rgba(255,255,255,.12);
+      --good: #36d399;
+      --warn: #fbbf24;
+      --bad: #fb7185;
+      --accent: #4fd1c5;
+      --accent2: #7dd3fc;
+      --shadow: 0 14px 34px rgba(0,0,0,.24);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #12345a, var(--bg) 38%, #050915 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: linear-gradient(180deg, rgba(7,17,31,.96), rgba(7,17,31,.78));
+      border-bottom: 1px solid var(--line);
+      padding: 14px 14px 10px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .title-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    h1 { margin:0; font-size: clamp(20px, 5vw, 34px); letter-spacing:-.03em; }
+    .subtitle { margin:4px 0 0; color: var(--muted); font-size: 13px; }
+    .status-pill { border:1px solid var(--line); background:rgba(255,255,255,.06); padding:8px 10px; border-radius:999px; color:var(--muted); font-size:12px; white-space:nowrap; }
+    nav { display:grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    nav button, .btn {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    nav button.active, .btn.primary { background: linear-gradient(135deg, #0ea5e9, #14b8a6); color: #04111d; border-color: transparent; }
+    main { padding: 14px; }
+    .grid { display:grid; gap: 12px; }
+    .filters { display:grid; grid-template-columns: 1.2fr .9fr .8fr .8fr; gap: 8px; margin-bottom: 12px; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.07);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 11px;
+      outline: none;
+      font-size: 14px;
+    }
+    option { color:#0b1220; }
+    textarea { min-height: 120px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.035));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: var(--shadow);
+    }
+    .match-card { display:grid; gap: 10px; }
+    .match-head { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; color: var(--muted); font-size: 12px; }
+    .badge { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border-radius:999px; background: rgba(255,255,255,.08); color: var(--muted); border:1px solid var(--line); font-size:12px; font-weight:700; }
+    .badge.good { color:#052417; background: var(--good); border-color:transparent; }
+    .badge.warn { color:#241500; background: var(--warn); border-color:transparent; }
+    .teams { display:grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items:center; }
+    .team { font-weight: 800; font-size: 16px; line-height: 1.25; }
+    .team.right { text-align:right; }
+    .score-box { display:grid; grid-template-columns: 54px 20px 54px; align-items:center; gap:4px; }
+    .score-box input { text-align:center; font-size:16px; font-weight:800; padding:9px 4px; }
+    .score-box span { text-align:center; color: var(--muted); font-weight:800; }
+    .meta { display:flex; flex-wrap:wrap; gap: 7px; color: var(--muted); font-size: 12px; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .winner-select { max-width: 260px; }
+    .mini-note { color: var(--muted); font-size: 12px; line-height:1.4; }
+    .two-col { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .three-col { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+    table { width:100%; border-collapse:collapse; font-size: 13px; overflow:hidden; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align:right; white-space:nowrap; }
+    th:first-child, td:first-child { text-align:left; white-space:normal; }
+    th { color: var(--muted); font-weight:800; font-size:11px; text-transform: uppercase; letter-spacing:.05em; }
+    tr:nth-child(1) td:first-child, tr:nth-child(2) td:first-child { color: var(--good); font-weight:900; }
+    tr:nth-child(3) td:first-child { color: var(--warn); font-weight:900; }
+    .stage-title { display:flex; align-items:center; justify-content:space-between; gap: 12px; margin: 6px 0 10px; }
+    .stage-title h2, .card h2 { margin:0; font-size: 18px; }
+    .bracket-grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:12px; }
+    .small { font-size: 12px; color: var(--muted); }
+    .source { margin-top: 12px; padding: 12px; border:1px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: 12px; line-height:1.5; }
+    .hidden { display:none !important; }
+    .empty { text-align:center; padding: 26px 12px; color: var(--muted); }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+    .btn.danger { border-color: rgba(251,113,133,.45); color:#fecdd3; }
+    .btn.ghost { color: var(--muted); }
+    .toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); padding:12px 14px; background:#07111f; border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); z-index:99; color:var(--text); opacity:0; pointer-events:none; transition:.2s; }
+    .toast.show { opacity:1; }
+    @media (max-width: 780px) {
+      header { padding-left: 11px; padding-right:11px; }
+      nav { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; overflow-x: auto; padding-bottom:2px; }
+      nav button { font-size:12px; padding:9px 6px; }
+      main { padding: 11px; }
+      .filters { grid-template-columns: 1fr 1fr; }
+      .two-col, .three-col, .bracket-grid { grid-template-columns: 1fr; }
+      .teams { grid-template-columns: 1fr; gap:8px; }
+      .team.right { text-align:left; }
+      .score-box { justify-self: stretch; grid-template-columns: 1fr 28px 1fr; }
+      .title-row { align-items:flex-start; }
+      .status-pill { display:none; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="title-row">
+      <div>
+        <h1>🏆 Mundial 2026</h1>
+        <p class="subtitle">Fixture, resultados, grupos y eliminación. Los datos se guardan en este dispositivo.</p>
+      </div>
+      <div id="loadStatus" class="status-pill">Cargando fixture...</div>
+    </div>
+    <nav aria-label="Secciones">
+      <button id="tabMatches" class="active" onclick="setTab('matches')">Partidos</button>
+      <button id="tabGroups" onclick="setTab('groups')">Grupos</button>
+      <button id="tabBracket" onclick="setTab('bracket')">Eliminación</button>
+      <button id="tabData" onclick="setTab('data')">Backup</button>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <section id="viewMatches">
+      <div class="filters">
+        <input id="q" placeholder="Buscar equipo o ciudad..." oninput="render()" />
+        <select id="stageFilter" onchange="render()"></select>
+        <select id="groupFilter" onchange="render()"></select>
+        <input id="dateFilter" type="date" onchange="render()" />
+      </div>
+      <div class="toolbar">
+        <button class="btn ghost" onclick="clearFilters()">Limpiar filtros</button>
+        <button class="btn ghost" onclick="showToday()">Ver hoy</button>
+        <button class="btn ghost" onclick="showPending()">Pendientes</button>
+      </div>
+      <div id="matchesList" class="grid"></div>
+    </section>
+
+    <section id="viewGroups" class="hidden">
+      <div class="card" style="margin-bottom:12px">
+        <h2>Clasificación automática</h2>
+        <p class="mini-note">Ordena por puntos, diferencia de goles y goles a favor. Si hay empate total, valida manualmente porque FIFA también puede usar criterios adicionales como fair play/ranking.</p>
+      </div>
+      <div id="groupsList" class="two-col"></div>
+      <div id="thirdsList" style="margin-top:12px"></div>
+    </section>
+
+    <section id="viewBracket" class="hidden">
+      <div class="card" style="margin-bottom:12px">
+        <h2>Llave de eliminación</h2>
+        <p class="mini-note">La app llena 1.º/2.º de grupo automáticamente. Para los mejores terceros usa una asignación automática básica y permite corregir el tercero manualmente en cada partido de Round of 32.</p>
+      </div>
+      <div id="bracketList" class="grid"></div>
+    </section>
+
+    <section id="viewData" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Backup de tus resultados</h2>
+          <p class="mini-note">Exporta antes de cambiar de celular o navegador. El archivo no sube nada a internet.</p>
+          <div class="toolbar" style="margin-top:12px">
+            <button class="btn primary" onclick="exportState()">Exportar resultados</button>
+            <button class="btn ghost" onclick="copyBackup()">Copiar</button>
+            <button class="btn danger" onclick="resetScores()">Borrar resultados</button>
+          </div>
+          <textarea id="backupBox" placeholder="Aquí aparecerá el backup o pega aquí uno para importar"></textarea>
+          <div class="toolbar" style="margin-top:12px">
+            <button class="btn primary" onclick="importState()">Importar backup pegado</button>
+            <button class="btn ghost" onclick="reloadFixture()">Recargar fixture desde internet</button>
+          </div>
+        </div>
+        <div class="source">
+          Fuente del fixture: OpenFootball World Cup 2026 JSON, basado en el calendario FIFA. Esta app está pensada para uso personal: tus resultados se guardan en localStorage del navegador.
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<div id="toast" class="toast">Listo</div>
+<script>
+const DATA_URL = 'https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json';
+const DATA_KEY = 'wc26_fixture_v1';
+const STATE_KEY = 'wc26_user_results_v1';
+let rawMatches = [];
+let matches = [];
+let activeTab = 'matches';
+let onlyPending = false;
+let state = { results: {}, thirdOverrides: {}, updatedAt: null };
+
+function toast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+function saveState() {
+  state.updatedAt = new Date().toISOString();
+  localStorage.setItem(STATE_KEY, JSON.stringify(state));
+}
+
+function loadState() {
+  try { state = JSON.parse(localStorage.getItem(STATE_KEY)) || state; }
+  catch { state = { results: {}, thirdOverrides: {}, updatedAt: null }; }
+}
+
+async function loadFixture(force=false) {
+  const status = document.getElementById('loadStatus');
+  status.textContent = 'Cargando fixture...';
+  let data = null;
+  if (!force) {
+    try { data = JSON.parse(localStorage.getItem(DATA_KEY)); } catch { data = null; }
+  }
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('No se pudo descargar el fixture');
+    data = await res.json();
+    localStorage.setItem(DATA_KEY, JSON.stringify(data));
+    status.textContent = 'Fixture actualizado';
+  } catch (err) {
+    if (data) status.textContent = 'Usando fixture guardado';
+    else status.textContent = 'Sin fixture: revisa internet';
+  }
+  rawMatches = data?.matches || [];
+  normalizeMatches();
+  buildFilters();
+  render();
+}
+
+function normalizeMatches() {
+  matches = rawMatches.map((m, i) => {
+    const num = m.num || (m.round === 'Match for third place' ? 103 : (m.round === 'Final' ? 104 : null));
+    const stage = m.group ? 'Group Stage' : m.round;
+    const groupLetter = m.group ? m.group.replace('Group ', '') : '';
+    return {
+      ...m,
+      idx: i,
+      num,
+      id: num ? `M${num}` : `${m.date}|${m.time}|${m.team1}|${m.team2}`,
+      stage,
+      groupLetter,
+      dateObj: parseDateTime(m.date, m.time)
+    };
+  });
+}
+
+function parseDateTime(date, timeText='00:00 UTC+0') {
+  const m = String(timeText).match(/(\d{1,2}):(\d{2})\s*UTC([+-]\d{1,2})?/i);
+  const [y, mo, d] = date.split('-').map(Number);
+  if (!m) return new Date(Date.UTC(y, mo-1, d, 0, 0));
+  const hh = Number(m[1]), mm = Number(m[2]), offset = Number(m[3] || 0);
+  return new Date(Date.UTC(y, mo-1, d, hh - offset, mm));
+}
+
+function formatLocal(m) {
+  if (!m.dateObj) return `${m.date} ${m.time}`;
+  const date = new Intl.DateTimeFormat('es-US', { weekday:'short', day:'2-digit', month:'short' }).format(m.dateObj);
+  const time = new Intl.DateTimeFormat('es-US', { hour:'numeric', minute:'2-digit' }).format(m.dateObj);
+  return `${date}, ${time}`;
+}
+
+function buildFilters() {
+  const stages = ['Todos', ...new Set(matches.map(m => m.stage))];
+  const groups = ['Todos', ...'ABCDEFGHIJKL'.split('')];
+  document.getElementById('stageFilter').innerHTML = stages.map(s => `<option value="${s}">${s}</option>`).join('');
+  document.getElementById('groupFilter').innerHTML = groups.map(g => `<option value="${g}">${g === 'Todos' ? 'Todos los grupos' : 'Grupo ' + g}</option>`).join('');
+}
+
+function setTab(tab) {
+  activeTab = tab;
+  ['matches','groups','bracket','data'].forEach(t => {
+    document.getElementById(`tab${cap(t)}`).classList.toggle('active', t === tab);
+    document.getElementById(`view${cap(t)}`).classList.toggle('hidden', t !== tab);
+  });
+  render();
+}
+function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function clearFilters() {
+  onlyPending = false;
+  document.getElementById('q').value = '';
+  document.getElementById('stageFilter').value = 'Todos';
+  document.getElementById('groupFilter').value = 'Todos';
+  document.getElementById('dateFilter').value = '';
+  render();
+}
+function showToday() {
+  onlyPending = false;
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const dd = String(today.getDate()).padStart(2,'0');
+  document.getElementById('dateFilter').value = `${yyyy}-${mm}-${dd}`;
+  render();
+}
+function showPending() { onlyPending = !onlyPending; render(); }
+
+function getResult(id) { return state.results[id] || { s1: '', s2: '', winnerSide: '' }; }
+function setScore(id, side, value) {
+  const r = getResult(id);
+  r[side] = value === '' ? '' : Math.max(0, Number(value));
+  if (r.s1 !== '' && r.s2 !== '' && Number(r.s1) !== Number(r.s2)) r.winnerSide = '';
+  state.results[id] = r;
+  saveState();
+  render();
+}
+function setWinner(id, side) {
+  const r = getResult(id);
+  r.winnerSide = side;
+  state.results[id] = r;
+  saveState();
+  render();
+}
+function isScored(m) {
+  const r = getResult(m.id);
+  return r.s1 !== '' && r.s2 !== '' && r.s1 !== undefined && r.s2 !== undefined;
+}
+function isGroup(m){ return Boolean(m.group); }
+function isKnockout(m){ return !isGroup(m); }
+
+function render() {
+  if (activeTab === 'matches') renderMatches();
+  if (activeTab === 'groups') renderGroups();
+  if (activeTab === 'bracket') renderBracket();
+}
+
+function renderMatches() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const stage = document.getElementById('stageFilter').value;
+  const group = document.getElementById('groupFilter').value;
+  const date = document.getElementById('dateFilter').value;
+  let list = [...matches].sort((a,b) => a.dateObj - b.dateObj || (a.num || 0) - (b.num || 0));
+  list = list.filter(m => {
+    const hay = `${m.team1} ${m.team2} ${m.ground} ${m.group || ''} ${m.round}`.toLowerCase();
+    if (q && !hay.includes(q)) return false;
+    if (stage !== 'Todos' && m.stage !== stage) return false;
+    if (group !== 'Todos' && m.groupLetter !== group) return false;
+    if (date && m.date !== date) return false;
+    if (onlyPending && isScored(m)) return false;
+    return true;
+  });
+  document.getElementById('matchesList').innerHTML = list.length ? list.map(matchCard).join('') : '<div class="card empty">No hay partidos con esos filtros.</div>';
+}
+
+function matchCard(m) {
+  const r = getResult(m.id);
+  const team1 = resolveSlot(m.team1, m, 'team1');
+  const team2 = resolveSlot(m.team2, m, 'team2');
+  const complete = isScored(m);
+  const ko = isKnockout(m);
+  const winner = getWinner(m);
+  const thirdSelect1 = needsThirdSelect(m.team1) ? thirdOverrideSelect(m, 'team1') : '';
+  const thirdSelect2 = needsThirdSelect(m.team2) ? thirdOverrideSelect(m, 'team2') : '';
+  const winnerSelect = ko ? knockoutWinnerSelect(m, team1, team2, winner) : '';
+  const scoreBadge = complete ? '<span class="badge good">Resultado guardado</span>' : '<span class="badge">Pendiente</span>';
+  const num = m.num ? `Partido ${m.num}` : m.round;
+  return `<article class="card match-card">
+    <div class="match-head">
+      <div><span class="badge">${escapeHtml(num)}</span> <span class="badge">${escapeHtml(m.group || m.round)}</span></div>
+      ${scoreBadge}
+    </div>
+    <div class="teams">
+      <div class="team">${escapeHtml(team1)}</div>
+      <div class="score-box">
+        <input type="number" min="0" inputmode="numeric" value="${r.s1 ?? ''}" onchange="setScore('${m.id}','s1',this.value)" aria-label="Goles ${escapeHtml(team1)}" />
+        <span>–</span>
+        <input type="number" min="0" inputmode="numeric" value="${r.s2 ?? ''}" onchange="setScore('${m.id}','s2',this.value)" aria-label="Goles ${escapeHtml(team2)}" />
+      </div>
+      <div class="team right">${escapeHtml(team2)}</div>
+    </div>
+    <div class="meta">
+      <span>📅 ${formatLocal(m)}</span>
+      <span>🕒 Original: ${escapeHtml(m.time)}</span>
+      <span>📍 ${escapeHtml(m.ground || '')}</span>
+    </div>
+    <div class="actions">${thirdSelect1}${thirdSelect2}${winnerSelect}${winner ? `<span class="badge good">Avanza: ${escapeHtml(winner)}</span>` : ''}</div>
+  </article>`;
+}
+
+function knockoutWinnerSelect(m, t1, t2, winner) {
+  const r = getResult(m.id);
+  const scoredTie = isScored(m) && Number(r.s1) === Number(r.s2);
+  const need = !isScored(m) || scoredTie;
+  if (!need) return '';
+  return `<select class="winner-select" onchange="setWinner('${m.id}', this.value)">
+    <option value="">Ganador si hay empate/penales</option>
+    <option value="1" ${r.winnerSide === '1' ? 'selected' : ''}>${escapeHtml(t1)}</option>
+    <option value="2" ${r.winnerSide === '2' ? 'selected' : ''}>${escapeHtml(t2)}</option>
+  </select>`;
+}
+
+function groupsData() {
+  const data = {};
+  for (const m of matches.filter(isGroup)) {
+    const g = m.groupLetter;
+    data[g] ||= {};
+    [m.team1, m.team2].forEach(t => data[g][t] ||= { team:t, group:g, p:0, w:0, d:0, l:0, gf:0, ga:0, gd:0, pts:0 });
+  }
+  for (const m of matches.filter(isGroup)) {
+    if (!isScored(m)) continue;
+    const g = m.groupLetter;
+    const r = getResult(m.id);
+    const a = data[g][m.team1], b = data[g][m.team2];
+    const s1 = Number(r.s1), s2 = Number(r.s2);
+    a.p++; b.p++;
+    a.gf += s1; a.ga += s2; b.gf += s2; b.ga += s1;
+    if (s1 > s2) { a.w++; b.l++; a.pts += 3; }
+    else if (s2 > s1) { b.w++; a.l++; b.pts += 3; }
+    else { a.d++; b.d++; a.pts++; b.pts++; }
+  }
+  Object.values(data).forEach(group => Object.values(group).forEach(t => t.gd = t.gf - t.ga));
+  return data;
+}
+
+function sortedStandings(groupLetter) {
+  const group = groupsData()[groupLetter] || {};
+  return Object.values(group).sort((a,b) => b.pts-a.pts || b.gd-a.gd || b.gf-a.gf || a.ga-b.ga || a.team.localeCompare(b.team));
+}
+
+function renderGroups() {
+  const html = 'ABCDEFGHIJKL'.split('').map(g => {
+    const rows = sortedStandings(g);
+    return `<div class="card"><div class="stage-title"><h2>Grupo ${g}</h2><span class="badge">${groupProgress(g)}/6 jugados</span></div>${standingsTable(rows)}</div>`;
+  }).join('');
+  document.getElementById('groupsList').innerHTML = html;
+  const thirds = getBestThirds();
+  document.getElementById('thirdsList').innerHTML = `<div class="card"><div class="stage-title"><h2>Mejores terceros</h2><span class="badge warn">Top 8 avanzan</span></div>${standingsTable(thirds, true)}</div>`;
+}
+function groupProgress(g) { return matches.filter(m => m.groupLetter === g && isScored(m)).length; }
+function standingsTable(rows, third=false) {
+  if (!rows.length) return '<div class="empty">Sin datos.</div>';
+  return `<table><thead><tr><th>Equipo</th><th>PJ</th><th>Pts</th><th>DG</th><th>GF</th><th>GC</th></tr></thead><tbody>${rows.map((r,i) => `<tr><td>${third ? `${i+1}. ` : ''}${escapeHtml(r.team)} <span class="small">${r.group ? '('+r.group+')' : ''}</span></td><td>${r.p}</td><td>${r.pts}</td><td>${r.gd}</td><td>${r.gf}</td><td>${r.ga}</td></tr>`).join('')}</tbody></table>`;
+}
+function getBestThirds() {
+  return 'ABCDEFGHIJKL'.split('').filter(isGroupComplete).map(g => sortedStandings(g)[2]).filter(Boolean).sort((a,b) => b.pts-a.pts || b.gd-a.gd || b.gf-a.gf || a.ga-b.ga || a.team.localeCompare(b.team));
+}
+function isGroupComplete(g) { return groupProgress(g) === 6; }
+function getQualifiedThirds() { return getBestThirds().filter(t => isGroupComplete(t.group)).slice(0,8); }
+
+function renderBracket() {
+  const stages = ['Round of 32','Round of 16','Quarter-final','Semi-final','Match for third place','Final'];
+  document.getElementById('bracketList').innerHTML = stages.map(stage => {
+    const items = matches.filter(m => m.round === stage).sort((a,b) => (a.num||0)-(b.num||0));
+    if (!items.length) return '';
+    return `<div><div class="stage-title"><h2>${stageLabel(stage)}</h2><span class="badge">${items.length} partidos</span></div><div class="bracket-grid">${items.map(matchCard).join('')}</div></div>`;
+  }).join('');
+}
+function stageLabel(s) {
+  return { 'Round of 32':'Dieciseisavos / Round of 32', 'Round of 16':'Octavos', 'Quarter-final':'Cuartos', 'Semi-final':'Semifinales', 'Match for third place':'Tercer puesto', 'Final':'Final' }[s] || s;
+}
+
+function matchByNum(num) { return matches.find(m => Number(m.num) === Number(num)); }
+function getWinnerByNum(num) { const m = matchByNum(num); return m ? getWinner(m) : ''; }
+function getLoserByNum(num) { const m = matchByNum(num); return m ? getLoser(m) : ''; }
+function getWinner(m) {
+  const r = getResult(m.id);
+  const t1 = resolveSlot(m.team1, m, 'team1');
+  const t2 = resolveSlot(m.team2, m, 'team2');
+  if (!isScored(m)) {
+    if (isKnockout(m) && r.winnerSide === '1') return t1;
+    if (isKnockout(m) && r.winnerSide === '2') return t2;
+    return '';
+  }
+  const s1 = Number(r.s1), s2 = Number(r.s2);
+  if (s1 > s2) return t1;
+  if (s2 > s1) return t2;
+  if (isKnockout(m) && r.winnerSide === '1') return t1;
+  if (isKnockout(m) && r.winnerSide === '2') return t2;
+  return '';
+}
+function getLoser(m) {
+  const r = getResult(m.id);
+  const t1 = resolveSlot(m.team1, m, 'team1');
+  const t2 = resolveSlot(m.team2, m, 'team2');
+  const w = getWinner(m);
+  if (!w) return '';
+  return w === t1 ? t2 : t1;
+}
+function resolveSlot(token, match=null, side='team1') {
+  if (!token) return '';
+  if (/^W\d+$/i.test(token)) return getWinnerByNum(token.slice(1)) || token;
+  if (/^L\d+$/i.test(token)) return getLoserByNum(token.slice(1)) || token;
+  if (/^[12][A-L]$/i.test(token)) {
+    const rank = Number(token[0])-1, group = token[1].toUpperCase();
+    if (!isGroupComplete(group)) return token + ' (pendiente)';
+    return sortedStandings(group)[rank]?.team || token;
+  }
+  if (needsThirdSelect(token)) return resolveThird(token, match, side);
+  return token;
+}
+function needsThirdSelect(token) { return /^3[A-L](\/[A-L])*/i.test(String(token)); }
+function parseThirdGroups(token) { return String(token).replace(/^3/i,'').split('/').map(x => x.trim().toUpperCase()).filter(Boolean); }
+function thirdKey(match, side) { return `${match?.num || match?.id}_${side}`; }
+function resolveThird(token, match, side) {
+  const override = match ? state.thirdOverrides[thirdKey(match, side)] : '';
+  const options = thirdOptions(token);
+  if (override && options.some(o => o.group === override)) return options.find(o => o.group === override).team;
+  const assigned = autoThirdAssignments()[match?.num + '_' + side];
+  return assigned?.team || token;
+}
+function thirdOptions(token) {
+  const groups = parseThirdGroups(token);
+  return getQualifiedThirds().filter(t => groups.includes(t.group));
+}
+function autoThirdAssignments() {
+  const assignments = {};
+  const used = new Set();
+  const thirdMatches = matches.filter(m => isKnockout(m) && (needsThirdSelect(m.team1) || needsThirdSelect(m.team2))).sort((a,b)=>(a.num||0)-(b.num||0));
+  for (const m of thirdMatches) {
+    ['team1','team2'].forEach(side => {
+      const token = m[side];
+      if (!needsThirdSelect(token)) return;
+      const forced = state.thirdOverrides[thirdKey(m, side)];
+      const opts = thirdOptions(token);
+      let selected = forced ? opts.find(o => o.group === forced) : null;
+      if (!selected) selected = opts.find(o => !used.has(o.group));
+      if (selected) { assignments[m.num + '_' + side] = selected; used.add(selected.group); }
+    });
+  }
+  return assignments;
+}
+function thirdOverrideSelect(m, side) {
+  const token = m[side];
+  const options = thirdOptions(token);
+  const key = thirdKey(m, side);
+  if (!options.length) return `<span class="badge warn">${escapeHtml(token)} pendiente</span>`;
+  return `<select class="winner-select" onchange="setThirdOverride('${key}', this.value)">
+    <option value="">Auto: mejor tercero permitido</option>
+    ${options.map(o => `<option value="${o.group}" ${state.thirdOverrides[key] === o.group ? 'selected' : ''}>3${o.group}: ${escapeHtml(o.team)}</option>`).join('')}
+  </select>`;
+}
+function setThirdOverride(key, value) {
+  if (value) state.thirdOverrides[key] = value;
+  else delete state.thirdOverrides[key];
+  saveState();
+  render();
+}
+
+function exportState() {
+  const payload = { version: 1, exportedAt: new Date().toISOString(), state };
+  document.getElementById('backupBox').value = JSON.stringify(payload, null, 2);
+  toast('Backup generado');
+}
+async function copyBackup() {
+  const box = document.getElementById('backupBox');
+  if (!box.value) exportState();
+  try { await navigator.clipboard.writeText(document.getElementById('backupBox').value); toast('Copiado'); }
+  catch { toast('No se pudo copiar'); }
+}
+function importState() {
+  const txt = document.getElementById('backupBox').value.trim();
+  if (!txt) return toast('Pega un backup primero');
+  try {
+    const payload = JSON.parse(txt);
+    if (!payload.state) throw new Error('Formato inválido');
+    state = payload.state;
+    saveState();
+    render();
+    toast('Backup importado');
+  } catch (e) { toast('Backup inválido'); }
+}
+function resetScores() {
+  if (!confirm('¿Borrar todos los resultados guardados en este dispositivo?')) return;
+  state = { results: {}, thirdOverrides: {}, updatedAt: null };
+  saveState();
+  render();
+  toast('Resultados borrados');
+}
+function reloadFixture() { loadFixture(true); toast('Recargando fixture'); }
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>'"]/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[s]));
+}
+
+window.addEventListener('load', () => {
+  loadState();
+  loadFixture();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+});
+</script>
+</body>
+</html>
